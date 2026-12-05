@@ -5,6 +5,7 @@
  */
 
 import { pipeline, env } from '@xenova/transformers';
+import type { PreTrainedTokenizer } from '@xenova/transformers';
 
 // Configure transformers to use browser-only backend
 if (typeof window !== 'undefined') {
@@ -73,6 +74,32 @@ async function loadSentimentModel() {
   }
 }
 
+function fitMessageToTokenBudget(
+  message: string,
+  tokenizer: PreTrainedTokenizer,
+  hypotheses: string[],
+  maxTokens: number,
+): string {
+  // The tokenizer truncates the combined pair from the end, where the hypothesis sits.
+  const reservedTokens = Math.max(...hypotheses.map(hypothesis => tokenizer.encode('', hypothesis).length));
+  const messageBudget = maxTokens - reservedTokens;
+  const countTokens = (text: string) => tokenizer.encode(text, null, { add_special_tokens: false }).length;
+
+  if (countTokens(message) <= messageBudget) return message;
+
+  let start = 0;
+  let end = message.length;
+  while (start < end) {
+    const middle = Math.ceil((start + end) / 2);
+    if (countTokens(message.slice(0, middle)) <= messageBudget) {
+      start = middle;
+    } else {
+      end = middle - 1;
+    }
+  }
+  return message.slice(0, start);
+}
+
 /**
  * Analyze message content using BERT zero-shot classification
  */
@@ -93,7 +120,16 @@ async function classifyMessage(content: string): Promise<{
     'official company notification'
   ];
 
-  const result = await classifier(content, candidateLabels, {
+  const hypothesisTemplate = 'This example is {}.';
+  const hypotheses = candidateLabels.map(label => hypothesisTemplate.replace('{}', label));
+  const premise = fitMessageToTokenBudget(
+    content,
+    classifier.tokenizer,
+    hypotheses,
+    classifier.model.config.max_position_embeddings,
+  );
+  const result = await classifier(premise, candidateLabels, {
+    hypothesis_template: hypothesisTemplate,
     multi_label: false,
   });
 
