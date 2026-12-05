@@ -1,3 +1,5 @@
+import type { AnalysisClassification } from './local-analyzer';
+
 /**
  * URL Analyzer with Pattern-Based Heuristic Detection
  * Analyzes URLs using intelligent heuristics based on structural features,
@@ -203,17 +205,12 @@ function extractURLFeatures(url: string): number[] {
 }
 
 /**
- * Normalize features using the scaler parameters from training
- * Note: These values should be populated from the saved scaler after training
- */
-/**
  * Generate explanation based on URL features and heuristic analysis
  */
 function generateURLExplanation(
   url: string,
   features: number[],
-  isPhishing: boolean,
-  confidence: number
+  classification: AnalysisClassification
 ): { explanation: string; indicators: string[] } {
   const indicators: string[] = [];
   
@@ -304,30 +301,18 @@ function generateURLExplanation(
     console.error('Error generating URL explanation:', error);
   }
   
-  let explanation = '';
-  if (isPhishing) {
-    explanation = `This URL has been classified as phishing with ${(confidence * 100).toFixed(1)}% confidence based on pattern analysis of multiple security indicators. `;
-    if (indicators.length > 0) {
-      explanation += `\n\nKey concerns identified:\n`;
-      indicators.forEach((ind, idx) => {
-        explanation += `${idx + 1}. ${ind}\n`;
-      });
-    } else {
-      explanation += `The URL's structural patterns closely match known phishing characteristics.`;
-    }
-  } else {
-    explanation = `This URL appears legitimate with ${(confidence * 100).toFixed(1)}% confidence based on security pattern analysis. `;
-    if (indicators.length > 0) {
-      explanation += `\n\nHowever, note these observations:\n`;
-      indicators.forEach((ind, idx) => {
-        explanation += `${idx + 1}. ${ind}\n`;
-      });
-      explanation += `\nDespite these flags, the overall pattern suggests legitimacy. Always verify URLs through official channels.`;
-    } else {
-      explanation += `The URL structure matches typical patterns of legitimate websites.`;
-    }
-  }
-  
+  const descriptions: Record<AnalysisClassification, string> = {
+    Legitimate: 'The URL structure triggered few or no risk indicators.',
+    Suspicious: 'The URL structure triggered some risk indicators.',
+    Phishing: 'The URL structure triggered a high risk score.',
+  };
+  const observations = indicators.map((indicator, index) => `${index + 1}. ${indicator}`);
+  const explanation = [
+    descriptions[classification],
+    'This check uses the URL text. Verify unfamiliar links through an official source.',
+    ...observations,
+  ].join('\n');
+
   return { explanation, indicators };
 }
 
@@ -352,7 +337,6 @@ export async function analyzeURL(url: string): Promise<{
     
     let riskScore: number;
     let confidence: number;
-    let isPhishing: boolean;
     
     // Use feature-based heuristic scoring for pattern analysis
     let suspicionPoints = 0;
@@ -433,7 +417,6 @@ export async function analyzeURL(url: string): Promise<{
       }
       
       riskScore = Math.min((suspicionPoints / maxPoints) * 100, 100);
-      isPhishing = suspicionPoints >= maxPoints * 0.5;
       
       // Calculate dynamic confidence based on how many indicators were found
       const indicatorStrength = Math.min(suspicionPoints / maxPoints, 1);
@@ -448,14 +431,6 @@ export async function analyzeURL(url: string): Promise<{
       }
       confidence = Math.min(Math.max(confidence, 0.6), 0.99);
     
-    // Generate explanation
-    const { explanation, indicators } = generateURLExplanation(
-      url,
-      features,
-      isPhishing,
-      confidence
-    );
-    
     // Determine classification
     let classification: 'Legitimate' | 'Suspicious' | 'Phishing';
     if (riskScore < 30) {
@@ -466,12 +441,14 @@ export async function analyzeURL(url: string): Promise<{
       classification = 'Phishing';
     }
     
+    const { explanation, indicators } = generateURLExplanation(url, features, classification);
+
     const summary =
       classification === 'Legitimate'
-        ? `This URL appears to be safe based on our pattern analysis of its structural features.`
+        ? `PhishGuard found few or no risk indicators in the URL structure.`
         : classification === 'Suspicious'
         ? `This URL shows some concerning characteristics and should be approached with caution.`
-        : `This URL is very likely malicious and should be avoided.`;
+        : `The URL structure shows strong risk indicators. Verify the source before opening it.`;
     
     return {
       riskScore: Math.round(riskScore),

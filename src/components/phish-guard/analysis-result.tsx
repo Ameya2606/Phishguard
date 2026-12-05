@@ -24,7 +24,7 @@ const classificationMap: Record<string, ClassificationInfo> = {
   Legitimate: {
     variant: 'success',
     icon: CheckCircle,
-    title: 'Content looks safe',
+    title: 'Low risk detected',
   },
   Suspicious: {
     variant: 'warning',
@@ -77,7 +77,7 @@ ${explanation}`;
             <p className="text-muted-foreground max-w-md">{summary}</p>
           </div>
           <div className="shrink-0">
-             <RiskScoreCircle score={riskScore} />
+             <RiskScoreCircle score={riskScore} classification={classification} />
           </div>
         </div>
       </CardHeader>
