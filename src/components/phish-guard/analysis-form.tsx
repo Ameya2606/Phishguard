@@ -13,6 +13,7 @@ import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { sampleData } from '@/lib/sample-data';
+import type { AnalysisType } from '@/lib/local-analyzer';
 
 const formSchema = z.object({
   content: z.string()
@@ -20,10 +21,8 @@ const formSchema = z.object({
     .max(5000, { message: 'Content must not exceed 5000 characters.' }),
 });
 
-type AnalysisType = 'url' | 'message';
-
 interface AnalysisFormProps {
-  onSubmit: (content: string) => void;
+  onSubmit: (content: string, type: AnalysisType) => void;
   isPending: boolean;
 }
 
@@ -37,7 +36,7 @@ export function AnalysisForm({ onSubmit, isPending }: AnalysisFormProps) {
   });
 
   const handleFormSubmit = (values: z.infer<typeof formSchema>) => {
-    onSubmit(values.content);
+    onSubmit(values.content, analysisType);
   };
 
   const handleTrySample = (type: AnalysisType, content: string) => {

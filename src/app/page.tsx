@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import type { AnalysisResult as AnalysisResultType } from '@/lib/local-analyzer';
+import type { AnalysisResult as AnalysisResultType, AnalysisType } from '@/lib/local-analyzer';
 import { analyzeContentLocally } from '@/lib/local-analyzer';
 
 import { Header } from '@/components/phish-guard/header';
@@ -36,7 +36,7 @@ export default function Home() {
   const [error, setError] = useState<string | null>(null);
   const [isPending, setIsPending] = useState(false);
 
-  const handleAnalysis = async (content: string) => {
+  const handleAnalysis = async (content: string, type: AnalysisType) => {
     if (isPending) return;
 
     const input = content.trim();
@@ -52,7 +52,7 @@ export default function Home() {
 
     setIsPending(true);
     try {
-      setResult(await analyzeContentLocally(input));
+      setResult(await analyzeContentLocally(input, type));
     } catch (error) {
       console.error('Analysis failed:', error);
       setError('PhishGuard could not analyze this input. Please try again.');
