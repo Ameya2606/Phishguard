@@ -1,9 +1,3 @@
-/**
- * BERT-based Local Analyzer - Orchestrator
- * Routes content to appropriate BERT analyzer (message or URL)
- * ALL rule-based analysis has been replaced with BERT models
- */
-
 import { analyzeMessage } from './message-analyzer';
 import { analyzeURL } from './url-analyzer';
 
@@ -58,49 +52,8 @@ const isUrl = (content: string): boolean => {
   return false;
 };
 
-/**
- * Main analysis function - Routes to appropriate BERT analyzer
- * NO RULE-BASED ANALYSIS - Pure BERT
- */
 export async function analyzeContentLocally(content: string): Promise<AnalysisResult> {
-  try {
-    // Detect content type
-    const contentType = isUrl(content) ? 'url' : 'message';
-    
-    console.log(`Analyzing as ${contentType} using BERT model...`);
-    
-    // Route to appropriate BERT analyzer
-    if (contentType === 'url') {
-      // Use fine-tuned BERT model for URL analysis
-      const result = await analyzeURL(content);
-      return {
-        classification: result.classification,
-        riskScore: result.riskScore,
-        summary: result.summary,
-        explanation: result.explanation,
-        indicators: result.indicators,
-      };
-    } else {
-      // Use pre-trained BERT with zero-shot classification for messages
-      const result = await analyzeMessage(content);
-      return {
-        classification: result.classification,
-        riskScore: result.riskScore,
-        summary: result.summary,
-        explanation: result.explanation,
-        indicators: result.indicators,
-      };
-    }
-  } catch (error) {
-    console.error('BERT analysis failed:', error);
-    
-    // Return error result
-    return {
-      classification: 'Suspicious',
-      riskScore: 50,
-      summary: 'Unable to complete AI analysis',
-      explanation: `Our AI models encountered an error: ${error instanceof Error ? error.message : 'Unknown error'}. This could be due to model loading issues or browser compatibility. Please try again, and if the problem persists, ensure you're using a modern browser with JavaScript enabled.`,
-      indicators: ['AI analysis temporarily unavailable'],
-    };
-  }
+  const result = await (isUrl(content) ? analyzeURL(content) : analyzeMessage(content));
+  const { classification, riskScore, summary, explanation, indicators } = result;
+  return { classification, riskScore, summary, explanation, indicators };
 }

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useState } from 'react';
 import type { AnalysisResult as AnalysisResultType } from '@/lib/local-analyzer';
 import { analyzeContentLocally } from '@/lib/local-analyzer';
 
@@ -34,28 +34,31 @@ function AnalysisSkeleton() {
 export default function Home() {
   const [result, setResult] = useState<AnalysisResultType | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [isPending, startTransition] = useTransition();
+  const [isPending, setIsPending] = useState(false);
 
-  const handleAnalysis = (content: string) => {
-    if (!content.trim()) return;
+  const handleAnalysis = async (content: string) => {
+    if (isPending) return;
+
+    const input = content.trim();
+    if (!input) return;
+
     setResult(null);
     setError(null);
-    startTransition(async () => {
-      try {
-        if (content.trim().length < 5) {
-          setError('Please enter at least 5 characters for analysis.');
-          return;
-        }
-        
-        const data = await analyzeContentLocally(content.trim());
-        setResult(data);
-        setError(null);
-      } catch (e) {
-        console.error('Analysis failed:', e);
-        setError('An unexpected error occurred during analysis. Please try again later.');
-        setResult(null);
-      }
-    });
+
+    if (input.length < 5) {
+      setError('Please enter at least 5 characters for analysis.');
+      return;
+    }
+
+    setIsPending(true);
+    try {
+      setResult(await analyzeContentLocally(input));
+    } catch (error) {
+      console.error('Analysis failed:', error);
+      setError('PhishGuard could not analyze this input. Please try again.');
+    } finally {
+      setIsPending(false);
+    }
   };
 
   return (
