@@ -1,34 +1,27 @@
 'use client';
 
 import * as React from 'react';
+import type { AnalysisClassification } from '@/lib/local-analyzer';
 import { cn } from '@/lib/utils';
 
 interface RiskScoreCircleProps {
   score: number;
+  classification: AnalysisClassification;
   className?: string;
 }
 
-export function RiskScoreCircle({ score, className }: RiskScoreCircleProps) {
+export function RiskScoreCircle({ score, classification, className }: RiskScoreCircleProps) {
   const [displayScore, setDisplayScore] = React.useState(0);
 
   const normalizedScore = Math.min(Math.max(score, 0), 100);
   const circumference = 2 * Math.PI * 45; // 2 * pi * radius
   const offset = circumference - (normalizedScore / 100) * circumference;
 
-  const colorClass = 
-    normalizedScore > 75 ? 'text-destructive' :
-    normalizedScore > 40 ? 'text-warning' :
-    'text-success';
-
-  const trackColorClass =
-    normalizedScore > 75 ? 'stroke-destructive/20' :
-    normalizedScore > 40 ? 'stroke-warning/20' :
-    'stroke-success/20';
-  
-  const progressColorClass =
-    normalizedScore > 75 ? 'stroke-destructive' :
-    normalizedScore > 40 ? 'stroke-warning' :
-    'stroke-success';
+  const colorClass = {
+    Phishing: 'text-destructive',
+    Suspicious: 'text-warning',
+    Legitimate: 'text-success',
+  }[classification];
 
   React.useEffect(() => {
     const animation = requestAnimationFrame(() => {
@@ -43,7 +36,7 @@ export function RiskScoreCircle({ score, className }: RiskScoreCircleProps) {
       <svg className="h-full w-full" viewBox="0 0 100 100">
         {/* Background circle */}
         <circle
-          className={cn("transform-gpu transition-colors duration-500", trackColorClass)}
+          className={cn("transform-gpu transition-colors duration-500 opacity-20", colorClass)}
           strokeWidth="8"
           stroke="currentColor"
           fill="transparent"
@@ -53,7 +46,7 @@ export function RiskScoreCircle({ score, className }: RiskScoreCircleProps) {
         />
         {/* Progress circle */}
         <circle
-          className={cn("transform-gpu origin-center -rotate-90 transition-all duration-1000 ease-out", progressColorClass)}
+          className={cn("transform-gpu origin-center -rotate-90 transition-all duration-1000 ease-out", colorClass)}
           strokeWidth="8"
           strokeDasharray={circumference}
           strokeDashoffset={displayScore > 0 ? offset : circumference}
